@@ -357,6 +357,11 @@ export function resolveOgCardAsset(site = {}, cwd = process.cwd()) {
 function applyCustomCardFromFs(site, cwd) {
   const disk = ogCardPublicPath(cwd);
   if (!disk) return site;
+  const existing = String(site?.image ?? "").trim();
+  // Keep an app-specific card path or absolute URL (e.g. /zubryk/og.jpg).
+  if (existing && existing !== "/og.jpg" && existing !== "/og.png") {
+    return { ...site, card: "custom" };
+  }
   return { ...site, card: "custom", image: disk };
 }
 
