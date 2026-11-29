@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Зубрик";
+const APP_NAME = "Зубрык";
 const PAGE_TITLE = `${APP_NAME}: гульня па беларускай і рускай мове, 2–6 клас`;
 const CANONICAL_URL = "https://clsasa.ru/zubryk/";
 
@@ -19,7 +19,7 @@ export const Route = createRootRoute({
       { title: PAGE_TITLE },
       {
         name: "description",
-        content: "Зубрик: беларуская и русский язык, уровни 2–6 класс. Маскот Дима.",
+        content: "Зубрык: беларуская и русский язык, уровни 2–6 класс. Маскот Дима.",
       },
       { name: "theme-color", content: "#1B1433" },
       { property: "og:image", content: "https://clsasa.ru/zubryk/og.jpg" },

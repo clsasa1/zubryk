@@ -717,7 +717,7 @@ export function ZubrykApp() {
       <div className={`frame ${kick}`}>
         <header className="topbar">
           <div className="brand">
-            <h1>Зубрик</h1>
+            <h1>Зубрык</h1>
             <p>
               {current && screen !== "pick" && screen !== "register"
                 ? current
@@ -831,7 +831,7 @@ export function ZubrykApp() {
                 </button>
               </div>
             ) : null}
-            <div className="kicker">Зубрик</div>
+            <div className="kicker">Зубрык</div>
             <h2 className="prompt">Что тренируем?</h2>
             <p className="hint">
               Одинаковая игра: уровни со 2 по 6 класс, очки за скорость и рейтинг.

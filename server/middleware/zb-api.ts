@@ -106,9 +106,9 @@ function adminPage(): string {
         `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${p.age}</td><td>${fmt(p.createdAt)}</td><td>${fmt(p.lastSeen)}</td><td>${cell(p, "be")}</td><td>${cell(p, "ru")}</td></tr>`,
     )
     .join("");
-  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Зубрик — игроки</title>
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Зубрык — игроки</title>
 <style>body{font:15px/1.4 system-ui,sans-serif;margin:1rem;background:#1b1433;color:#fff6e8}table{border-collapse:collapse;width:100%}th,td{padding:.4rem .5rem;border-bottom:1px solid #ffffff22;text-align:left;vertical-align:top}th{position:sticky;top:0;background:#2a2050}small{opacity:.7}.wrap{overflow-x:auto}</style></head>
-<body><h1>Зубрик — игроки (${players.length})</h1><p>Время — МСК. Сортировка: последняя активность.</p><div class="wrap"><table><thead><tr><th>#</th><th>Имя</th><th>Возраст</th><th>Регистрация</th><th>Активность</th><th>Беларуская мова</th><th>Русский язык</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Пока никого</td></tr>'}</tbody></table></div></body></html>`;
+<body><h1>Зубрык — игроки (${players.length})</h1><p>Время — МСК. Сортировка: последняя активность.</p><div class="wrap"><table><thead><tr><th>#</th><th>Имя</th><th>Возраст</th><th>Регистрация</th><th>Активность</th><th>Беларуская мова</th><th>Русский язык</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Пока никого</td></tr>'}</tbody></table></div></body></html>`;
 }
 
 export default async function zbApi(event: ZbEvent, next: () => unknown | Promise<unknown>): Promise<unknown> {
