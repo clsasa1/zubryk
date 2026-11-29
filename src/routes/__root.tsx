@@ -4,7 +4,7 @@ import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Зубрик";
-const PAGE_TITLE = `${APP_NAME} — гульня па беларускай і рускай мове, 2–6 клас`;
+const PAGE_TITLE = `${APP_NAME}: гульня па беларускай і рускай мове, 2–6 клас`;
 const CANONICAL_URL = "https://clsasa.ru/zubryk/";
 
 export const Route = createRootRoute({
@@ -22,13 +22,20 @@ export const Route = createRootRoute({
         content: "Зубрик: беларуская и русский язык, уровни 2–6 класс. Маскот Дима.",
       },
       { name: "theme-color", content: "#1B1433" },
+      { property: "og:image", content: "https://clsasa.ru/zubryk/og.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Зубрык: маскот Дима на летней сцене" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://clsasa.ru/zubryk/og.jpg" },
     ],
     links: [
       { rel: "canonical", href: CANONICAL_URL },
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", href: "/zubryk/favicon.ico", sizes: "48x48" },
+      { rel: "icon", type: "image/svg+xml", href: "/zubryk/favicon.svg" },
+      { rel: "apple-touch-icon", href: "/zubryk/apple-touch-icon.png" },
+      { rel: "manifest", href: "/zubryk/site.webmanifest" },
       { rel: "stylesheet", href: appCss },
-      { rel: "manifest", href: "/__grok/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
       { rel: "preload", as: "image", href: "/art/idle.webp", type: "image/webp" },
       {
         rel: "stylesheet",
