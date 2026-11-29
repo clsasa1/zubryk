@@ -41,6 +41,18 @@ test("injects before </head>", () => {
   assert.ok(out.indexOf("manifest") < out.indexOf("</head>"));
 });
 
+test("does not inject platform __grok chrome when the app already has icons and a manifest", () => {
+  const html = `<html><head>
+<link rel="icon" href="/zubryk/favicon.svg">
+<link rel="apple-touch-icon" href="/zubryk/apple-touch-icon.png">
+<link rel="manifest" href="/zubryk/site.webmanifest">
+</head></html>`;
+  const out = injectGrokPwaHead(html, { host: "clsasa.ru" });
+  assert.doesNotMatch(out, /\/__grok\//);
+  assert.equal(out.split('rel="manifest"').length - 1, 1);
+  assert.equal(out.split('rel="apple-touch-icon"').length - 1, 1);
+});
+
 test("does not load the third-party extensions script by default", () => {
   withExtensionsEnv(undefined, () => {
     const out = injectGrokPwaHead("<html><head></head></html>", {
@@ -245,6 +257,44 @@ test("snapshotOgIdentity stamps banner from public/x-banner.jpg", () => {
   assert.equal(site.banner, "/x-banner.jpg");
 });
 
+test("snapshotOgIdentity keeps an absolute site.image when a public card file exists", () => {
+  const root = mkdtempSync(join(tmpdir(), "grok-og-abs-"));
+  mkdirSync(join(root, "public"));
+  mkdirSync(join(root, "src/lib/og"), { recursive: true });
+  writeFileSync(join(root, "public/og.jpg"), "x");
+  writeFileSync(
+    join(root, "src/lib/og/site.json"),
+    JSON.stringify({
+      title: "Зубрик",
+      type: "website",
+      image: "https://clsasa.ru/zubryk/og.jpg",
+    }),
+  );
+  const { site } = snapshotOgIdentity(root);
+  assert.equal(site.card, "custom");
+  assert.equal(site.image, "https://clsasa.ru/zubryk/og.jpg");
+});
+
+test("snapshotOgIdentity keeps an app-prefixed card path", () => {
+  const root = mkdtempSync(join(tmpdir(), "grok-og-pref-"));
+  mkdirSync(join(root, "public"));
+  mkdirSync(join(root, "src/lib/og"), { recursive: true });
+  writeFileSync(join(root, "public/og.jpg"), "x");
+  writeFileSync(join(root, "src/lib/og/site.json"), JSON.stringify({ image: "/zubryk/og.jpg" }));
+  const { site } = snapshotOgIdentity(root);
+  assert.equal(site.image, "/zubryk/og.jpg");
+});
+
+test("resolveOgCardAsset prefers an absolute site.image over a disk card", () => {
+  const root = mkdtempSync(join(tmpdir(), "grok-og-abs-disk-"));
+  mkdirSync(join(root, "public"));
+  writeFileSync(join(root, "public/og.jpg"), "x");
+  assert.equal(
+    resolveOgCardAsset({ card: "custom", image: "https://clsasa.ru/zubryk/og.jpg" }, root),
+    "https://clsasa.ru/zubryk/og.jpg",
+  );
+});
+
 test("emits x:game:image for a public host when site.banner is set", () => {
   const html = '<html><head><meta property="x:game:image" content="old"></head></html>';
   const out = injectGrokPwaHead(html, {
@@ -271,6 +321,30 @@ test("does not emit x:game:image without a public host or banner", () => {
     site: { type: "x:game", card: "custom" },
   });
   assert.doesNotMatch(noBanner, /x:game:image/);
+});
+
+test("emits an absolute site.image without prefixing the request host", () => {
+  const out = injectGrokPwaHead("<html><head></head></html>", {
+    host: "clsasa.ru",
+    cwd: mkdtempSync(join(tmpdir(), "grok-og-abs-host-")),
+    site: {
+      title: "Зубрик",
+      type: "website",
+      card: "custom",
+      image: "https://clsasa.ru/zubryk/og.jpg",
+    },
+  });
+  assert.match(out, /property="og:image" content="https:\/\/clsasa\.ru\/zubryk\/og\.jpg"/);
+  assert.doesNotMatch(out, /content="https:\/\/clsasa\.ru\/og\.jpg"/);
+  assert.doesNotMatch(out, /x:game:image/);
+});
+
+test("does not emit x:game:image when type is website", () => {
+  const out = injectGrokPwaHead("<html><head></head></html>", {
+    host: "clsasa.ru",
+    site: { title: "Зубрик", type: "website", card: "custom", banner: "/x-banner.jpg" },
+  });
+  assert.doesNotMatch(out, /x:game:image/);
 });
 
 test("site title Grok App is a real name, not a sentinel", () => {
