@@ -289,7 +289,11 @@ export function snapshotOgIdentity(cwd = process.cwd()) {
   const disk = ogCardPublicPath(cwd);
   if (disk) {
     site.card = "custom";
-    site.image = disk;
+    const existing = String(site.image ?? "").trim();
+    // Keep an app-specific card path or absolute URL (e.g. /zubryk/og.jpg).
+    if (!existing || existing === "/og.jpg" || existing === "/og.png") {
+      site.image = disk;
+    }
   } else {
     // site.json `card=custom` without a file must not bake a 404 /og.jpg URL.
     if (siteHasCustomCard(site)) delete site.card;
@@ -341,9 +345,11 @@ export function siteHasCustomCard(site = {}) {
  * Otherwise empty — caller emits the og.grok.me placeholder.
  */
 export function resolveOgCardAsset(site = {}, cwd = process.cwd()) {
+  const fromSite = String(site.image ?? "").trim();
+  if (/^https:\/\//i.test(fromSite)) return fromSite;
   return (
     ogCardPublicPath(cwd) ||
-    (detectCustomOgCard(cwd, site) ? String(site.image ?? "").trim() || "/og.jpg" : "")
+    (detectCustomOgCard(cwd, site) ? fromSite || "/og.jpg" : "")
   );
 }
 
@@ -381,16 +387,21 @@ export function grokOgHeadTags({
   if (publicHost) {
     const asset = resolveOgCardAsset(site, cwd);
     const custom = Boolean(asset);
-    let image = custom
-      ? `https://${publicHost}${asset.startsWith("/") ? asset : `/${asset}`}`
-      : `${ogServiceUrl()}/v1/card.png?host=${encodeURIComponent(publicHost)}&title=${encodeURIComponent(title)}`;
+    let image;
+    if (custom && /^https:\/\//i.test(asset)) {
+      image = asset;
+    } else if (custom) {
+      image = `https://${publicHost}${asset.startsWith("/") ? asset : `/${asset}`}`;
+    } else {
+      image = `${ogServiceUrl()}/v1/card.png?host=${encodeURIComponent(publicHost)}&title=${encodeURIComponent(title)}`;
+    }
     const color = !custom ? placeholderCardColor(site) : "";
     if (color) image += `&color=${encodeURIComponent(color)}`;
     tags.push(`<meta property="og:image" content="${escapeHtml(image)}">`);
     tags.push(`<meta property="og:image:width" content="1200">`);
     tags.push(`<meta property="og:image:height" content="630">`);
     const banner = String(site.banner ?? "").trim();
-    if (banner) {
+    if (banner && String(site.type ?? "").toLowerCase() === "x:game") {
       const bannerUrl = `https://${publicHost}${banner.startsWith("/") ? banner : `/${banner}`}`;
       tags.push(`<meta property="x:game:image" content="${escapeHtml(bannerUrl)}">`);
       tags.push(`<meta property="x:game:image:width" content="1200">`);
@@ -464,8 +475,8 @@ export function injectGrokPwaHead(html, ctx = {}) {
 
   const missing = grokPwaHeadTags(appName)
     .filter(([key]) => {
-      if (key === "manifest") return !next.includes('href="/__grok/manifest.webmanifest"');
-      if (key === "apple-touch-icon") return !next.includes('href="/__grok/icon-180.png"');
+      if (key === "manifest") return !/rel\s*=\s*["']manifest["']/i.test(next);
+      if (key === "apple-touch-icon") return !/rel\s*=\s*["']apple-touch-icon["']/i.test(next);
       return !next.includes(`name="${key}"`);
     })
     .map(([, tag]) => tag);
