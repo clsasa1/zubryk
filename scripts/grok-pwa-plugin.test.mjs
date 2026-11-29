@@ -339,6 +339,24 @@ test("emits an absolute site.image without prefixing the request host", () => {
   assert.doesNotMatch(out, /x:game:image/);
 });
 
+test("workspace public/og.jpg does not overwrite an absolute baked site.image", () => {
+  const root = mkdtempSync(join(tmpdir(), "grok-og-fs-abs-"));
+  mkdirSync(join(root, "public"));
+  writeFileSync(join(root, "public/og.jpg"), "x");
+  const out = injectGrokPwaHead("<html><head></head></html>", {
+    host: "clsasa.ru",
+    cwd: root,
+    site: {
+      title: "Зубрик",
+      type: "website",
+      card: "custom",
+      image: "https://clsasa.ru/zubryk/og.jpg",
+    },
+  });
+  assert.match(out, /property="og:image" content="https:\/\/clsasa\.ru\/zubryk\/og\.jpg"/);
+  assert.doesNotMatch(out, /content="https:\/\/clsasa\.ru\/og\.jpg"/);
+});
+
 test("does not emit x:game:image when type is website", () => {
   const out = injectGrokPwaHead("<html><head></head></html>", {
     host: "clsasa.ru",
