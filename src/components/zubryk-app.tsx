@@ -33,7 +33,8 @@ import {
   type Player,
 } from "@/game/score";
 
-type Screen = "world" | "register" | "pick" | "name" | "home" | "rule" | "play" | "result" | "board" | "prizes";
+type Screen =
+  "world" | "register" | "pick" | "name" | "home" | "rule" | "play" | "result" | "board" | "prizes";
 type Stamp = { ms: number; ok: boolean };
 type Miss = { index: number; item: Item };
 type Bit = {
@@ -75,7 +76,8 @@ function loadProfile(): Profile | null {
     const age = Number(raw?.age);
     if (!name || name.length > 30 || !Number.isInteger(age) || age < AGE_MIN || age > AGE_MAX)
       return null;
-    if (typeof raw.id === "string" && /^[a-f0-9-]{16,40}$/i.test(raw.id)) return { id: raw.id, name, age };
+    if (typeof raw.id === "string" && /^[a-f0-9-]{16,40}$/i.test(raw.id))
+      return { id: raw.id, name, age };
     // Гулец зарэгістраваўся да з'яўлення агульнага рэйтынгу: даём id і адпраўляем усё, што ёсць.
     const upgraded: Profile = { id: newPlayerId(), name, age };
     localStorage.setItem(PROFILE_KEY, JSON.stringify(upgraded));
@@ -116,6 +118,13 @@ function openCount(player: Player | undefined, levels: Level[]): number {
   }
   return Math.min(count, levels.length);
 }
+
+/** Natural size of /art/<pose>.png (+ a smaller .webp of the same aspect): reserves space, CSS still sizes the mascot. */
+const MASCOT_SIZE = {
+  idle: { w: 753, h: 1583 },
+  cheer: { w: 881, h: 1460 },
+  dance: { w: 885, h: 1495 },
+} as const;
 
 export function ZubrykApp() {
   const [screen, setScreen] = useState<Screen>("pick");
@@ -243,7 +252,9 @@ export function ZubrykApp() {
       best: (course) => {
         const me = loadProfile();
         if (!me) return {};
-        return loadSave(SAVE_KEYS[course]).players.find((item) => item.name === me.name)?.best ?? {};
+        return (
+          loadSave(SAVE_KEYS[course]).players.find((item) => item.name === me.name)?.best ?? {}
+        );
       },
     });
     if (!savedProfile) {
@@ -661,8 +672,10 @@ export function ZubrykApp() {
   const runMs = stamps.reduce((sum, stamp) => sum + stamp.ms, 0);
   const mine = player ? totals(player, levelLens) : null;
 
+  const mascotArt: keyof typeof MASCOT_SIZE = screen === "result" && passedRun ? "dance" : pose;
+
   return (
-    <div className={motion ? "shell" : "shell still"} data-hype={String(hype)}>
+    <main className={motion ? "shell" : "shell still"} data-hype={String(hype)}>
       <div className="sky" />
       <div className="wash" />
       <div className="lights" aria-hidden="true">
@@ -671,17 +684,22 @@ export function ZubrykApp() {
         ))}
       </div>
       <div className="flags" aria-hidden="true" />
-      <canvas ref={canvasRef} className="juice" />
+      <canvas ref={canvasRef} className="juice" aria-hidden="true" />
       <div className={flash ? "flash on" : "flash"} />
       <div className={screen === "play" ? "dock" : "dock flow"}>
-        <img
-          className={
-            "mascot " +
-            (pose === "cheer" ? "pop" : pose === "dance" ? "dance" : motion ? "bob" : "")
-          }
-          src={screen === "result" && passedRun ? "/art/dance.png" : `/art/${pose}.png`}
-          alt="Дима"
-        />
+        <picture>
+          <source srcSet={`/art/${mascotArt}.webp`} type="image/webp" />
+          <img
+            className={
+              "mascot " +
+              (pose === "cheer" ? "pop" : pose === "dance" ? "dance" : motion ? "bob" : "")
+            }
+            src={`/art/${mascotArt}.png`}
+            width={MASCOT_SIZE[mascotArt].w}
+            height={MASCOT_SIZE[mascotArt].h}
+            alt="Дима"
+          />
+        </picture>
         {screen === "play" ? (
           <div className="bubble">
             {speech}
@@ -1138,7 +1156,9 @@ export function ZubrykApp() {
                 ? `Русский язык · очки и пройденные уровни${world ? ` · игроков: ${world.players}` : ""}`
                 : `Беларуская мова · ачкі і пройдзеныя ўзроўні${world ? ` · гульцоў: ${world.players}` : ""}`}
             </p>
-            {worldState === "loading" ? <p className="hint">{ru ? "Загружаем…" : "Загружаем…"}</p> : null}
+            {worldState === "loading" ? (
+              <p className="hint">{ru ? "Загружаем…" : "Загружаем…"}</p>
+            ) : null}
             {worldState === "error" ? (
               <p className="hint">
                 {ru
@@ -1148,7 +1168,9 @@ export function ZubrykApp() {
             ) : null}
             {worldState === "idle" && world && world.top.length === 0 ? (
               <p className="hint">
-                {ru ? "Пока никто не набрал очков. Будь первым!" : "Пакуль ніхто не набраў ачкоў. Будзь першым!"}
+                {ru
+                  ? "Пока никто не набрал очков. Будь первым!"
+                  : "Пакуль ніхто не набраў ачкоў. Будзь першым!"}
               </p>
             ) : null}
             {worldState === "idle" && world ? (
@@ -1328,6 +1350,6 @@ export function ZubrykApp() {
           </div>
         </div>
       ) : null}
-    </div>
+    </main>
   );
 }

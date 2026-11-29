@@ -146,6 +146,12 @@ function authPopupPlugin(): Plugin {
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
 export default defineConfig(({ command, isPreview }) => ({
+  define: {
+    // Third-party grok.com extensions script: opt-in at build time, off by
+    // default. `false` removes the script URL from the client and server
+    // bundles (see scripts/grok-pwa-shared.mjs). Enable: VITE_GROK_EXTENSIONS=1.
+    __GROK_EXTENSIONS__: JSON.stringify(process.env.VITE_GROK_EXTENSIONS?.trim() === "1"),
+  },
   server: {
     host: "0.0.0.0",
     port: 8080,
