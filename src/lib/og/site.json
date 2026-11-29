@@ -1,8 +1,9 @@
 {
   "title": "Зубрик",
-  "description": "Зубрик — гульня па беларускай і рускай мове, 2–6 клас. Маскот Дима.",
+  "description": "Зубрик: гульня па беларускай і рускай мове, 2–6 клас. Маскот Дима.",
   "url": "https://clsasa.ru/zubryk/",
-  "type": "x:game",
+  "type": "website",
+  "image": "https://clsasa.ru/zubryk/og.jpg",
   "card": "custom",
   "color": "1B1433"
 }
