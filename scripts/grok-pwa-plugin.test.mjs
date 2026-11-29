@@ -21,30 +21,74 @@ import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+/** Run `fn` with VITE_GROK_EXTENSIONS set to `value` (undefined = unset), then restore. */
+function withExtensionsEnv(value, fn) {
+  const previous = process.env.VITE_GROK_EXTENSIONS;
+  if (value === undefined) delete process.env.VITE_GROK_EXTENSIONS;
+  else process.env.VITE_GROK_EXTENSIONS = value;
+  try {
+    return fn();
+  } finally {
+    if (previous === undefined) delete process.env.VITE_GROK_EXTENSIONS;
+    else process.env.VITE_GROK_EXTENSIONS = previous;
+  }
+}
+
 test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");
   assert.match(out, /rel="manifest"/);
   assert.match(out, /apple-touch-icon/);
-  assert.match(out, /grok-app-builder\/extensions\.js/);
   assert.ok(out.indexOf("manifest") < out.indexOf("</head>"));
 });
 
-test("injects the extensions script without a project id", () => {
-  const out = injectGrokPwaHead("<html><head></head></html>", {
-    appName: "Demo",
-    projectId: "",
+test("does not load the third-party extensions script by default", () => {
+  withExtensionsEnv(undefined, () => {
+    const out = injectGrokPwaHead("<html><head></head></html>", {
+      appName: "Demo",
+      projectId: "p1",
+    });
+    assert.doesNotMatch(out, /extensions\.js/);
+    assert.doesNotMatch(out, /grok-app-builder/);
+    assert.match(out, /name="grok-project-id" content="p1"/);
   });
+});
+
+test("only the exact value 1 enables the extensions script", () => {
+  for (const value of ["", "0", "true", "yes"]) {
+    withExtensionsEnv(value, () => {
+      assert.doesNotMatch(injectGrokPwaHead("<html><head></head></html>"), /extensions\.js/, value);
+    });
+  }
+});
+
+test("strips a baked-in extensions script from the document by default", () => {
+  withExtensionsEnv(undefined, () => {
+    const baked =
+      '<html><head><script src="https://grok.com/grok-app-builder/extensions.js" defer></script></head></html>';
+    assert.doesNotMatch(injectGrokPwaHead(baked), /extensions\.js/);
+  });
+});
+
+test("injects the extensions script without a project id (opt-in)", () => {
+  const out = withExtensionsEnv("1", () =>
+    injectGrokPwaHead("<html><head></head></html>", {
+      appName: "Demo",
+      projectId: "",
+    }),
+  );
   assert.match(out, /src="https:\/\/grok\.com\/grok-app-builder\/extensions\.js" defer/);
   assert.doesNotMatch(out, /grok-project-id/);
   assert.doesNotMatch(out, /data-project-id/);
   assert.doesNotMatch(out, /property="grok:app_id"/);
 });
 
-test("injects project id on the script and meta when provided", () => {
-  const out = injectGrokPwaHead("<html><head></head></html>", {
-    appName: "Demo",
-    projectId: "proj-123",
-  });
+test("injects project id on the script and meta when provided (opt-in)", () => {
+  const out = withExtensionsEnv("1", () =>
+    injectGrokPwaHead("<html><head></head></html>", {
+      appName: "Demo",
+      projectId: "proj-123",
+    }),
+  );
   assert.match(out, /name="grok-project-id" content="proj-123"/);
   assert.match(out, /data-project-id="proj-123"/);
   assert.match(out, /property="grok:app_id" content="proj-123"/);
@@ -83,14 +127,8 @@ test("injects x:creator tags when both creator values are set", () => {
 
 test("escapes x:creator values", () => {
   const tags = grokXCreatorHeadTags('"><script>', '1" onclick="alert(1)');
-  assert.equal(
-    tags[0],
-    '<meta property="x:creator" content="&quot;&gt;&lt;script&gt;">',
-  );
-  assert.equal(
-    tags[1],
-    '<meta property="x:creator:id" content="1&quot; onclick=&quot;alert(1)">',
-  );
+  assert.equal(tags[0], '<meta property="x:creator" content="&quot;&gt;&lt;script&gt;">');
+  assert.equal(tags[1], '<meta property="x:creator:id" content="1&quot; onclick=&quot;alert(1)">');
 });
 
 test("does not duplicate x:creator tags", () => {
@@ -208,7 +246,7 @@ test("snapshotOgIdentity stamps banner from public/x-banner.jpg", () => {
 });
 
 test("emits x:game:image for a public host when site.banner is set", () => {
-  const html = "<html><head><meta property=\"x:game:image\" content=\"old\"></head></html>";
+  const html = '<html><head><meta property="x:game:image" content="old"></head></html>';
   const out = injectGrokPwaHead(html, {
     host: "wild-race.grok.me",
     site: { title: "Wild Race", type: "x:game", card: "custom", banner: "/x-banner.jpg" },
@@ -251,7 +289,10 @@ test("published grok.me slug is still a title fallback", () => {
 });
 
 test("rejects Vercel system hosts as og:image origins", () => {
-  assert.equal(publicAppHost("01a020b6-803a-71a2-bb47-e2bec57eb9a2-662k8x1l1-xai-org.vercel.app"), "");
+  assert.equal(
+    publicAppHost("01a020b6-803a-71a2-bb47-e2bec57eb9a2-662k8x1l1-xai-org.vercel.app"),
+    "",
+  );
   assert.equal(publicAppHost("demo.vercel.app:443"), "");
   assert.equal(publicAppHost("vercel.app"), "");
   assert.equal(publicAppHost("wild-race.grok.me"), "wild-race.grok.me");
@@ -347,9 +388,7 @@ test("placeholder og:image appends site.color when it is 6-digit hex", () => {
 });
 
 test("document title entities are not double-escaped on og:title", () => {
-  const out = injectGrokPwaHead(
-    "<html><head><title>Cats &amp; Dogs</title></head></html>",
-  );
+  const out = injectGrokPwaHead("<html><head><title>Cats &amp; Dogs</title></head></html>");
   assert.match(out, /property="og:title" content="Cats &amp; Dogs"/);
   assert.doesNotMatch(out, /Cats &amp;amp; Dogs/);
 });
@@ -416,11 +455,13 @@ test("keeps the extensions script on commercial when the deployer enables it", (
 });
 
 test("does not duplicate the extensions script", () => {
-  const ctx = { appName: "Demo", projectId: "proj-123" };
-  const once = injectGrokPwaHead("<html><head></head></html>", ctx);
-  const twice = injectGrokPwaHead(once, ctx);
-  assert.equal(once, twice);
-  assert.equal(twice.split("extensions.js").length - 1, 1);
+  withExtensionsEnv("1", () => {
+    const ctx = { appName: "Demo", projectId: "proj-123" };
+    const once = injectGrokPwaHead("<html><head></head></html>", ctx);
+    const twice = injectGrokPwaHead(once, ctx);
+    assert.equal(once, twice);
+    assert.equal(twice.split("extensions.js").length - 1, 1);
+  });
 });
 
 test("is idempotent", () => {
@@ -539,3 +580,20 @@ test("vite plugin bakes og identity as a virtual module", () => {
   assert.match(plugin, /snapshotOgIdentity/);
 });
 
+test("emits og:url only for an https site.url", () => {
+  const withUrl = injectGrokPwaHead("<html><head></head></html>", {
+    appName: "Demo",
+    site: { title: "Demo", url: "https://example.com/demo/" },
+  });
+  assert.match(withUrl, /property="og:url" content="https:\/\/example\.com\/demo\/"/);
+  const insecure = injectGrokPwaHead("<html><head></head></html>", {
+    appName: "Demo",
+    site: { title: "Demo", url: "javascript:alert(1)" },
+  });
+  assert.doesNotMatch(insecure, /og:url/);
+  const none = injectGrokPwaHead("<html><head></head></html>", {
+    appName: "Demo",
+    site: { title: "Demo" },
+  });
+  assert.doesNotMatch(none, /og:url/);
+});
