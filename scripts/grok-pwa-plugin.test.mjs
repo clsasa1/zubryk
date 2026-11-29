@@ -265,7 +265,7 @@ test("snapshotOgIdentity keeps an absolute site.image when a public card file ex
   writeFileSync(
     join(root, "src/lib/og/site.json"),
     JSON.stringify({
-      title: "Зубрик",
+      title: "Зубрык",
       type: "website",
       image: "https://clsasa.ru/zubryk/og.jpg",
     }),
@@ -328,7 +328,7 @@ test("emits an absolute site.image without prefixing the request host", () => {
     host: "clsasa.ru",
     cwd: mkdtempSync(join(tmpdir(), "grok-og-abs-host-")),
     site: {
-      title: "Зубрик",
+      title: "Зубрык",
       type: "website",
       card: "custom",
       image: "https://clsasa.ru/zubryk/og.jpg",
@@ -347,7 +347,7 @@ test("workspace public/og.jpg does not overwrite an absolute baked site.image", 
     host: "clsasa.ru",
     cwd: root,
     site: {
-      title: "Зубрик",
+      title: "Зубрык",
       type: "website",
       card: "custom",
       image: "https://clsasa.ru/zubryk/og.jpg",
@@ -360,7 +360,7 @@ test("workspace public/og.jpg does not overwrite an absolute baked site.image", 
 test("does not emit x:game:image when type is website", () => {
   const out = injectGrokPwaHead("<html><head></head></html>", {
     host: "clsasa.ru",
-    site: { title: "Зубрик", type: "website", card: "custom", banner: "/x-banner.jpg" },
+    site: { title: "Зубрык", type: "website", card: "custom", banner: "/x-banner.jpg" },
   });
   assert.doesNotMatch(out, /x:game:image/);
 });
